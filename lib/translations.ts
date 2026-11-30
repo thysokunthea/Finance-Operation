@@ -547,6 +547,9 @@ export const translations: Record<Lang, Record<string, string>> = {
     'budgets2.copy':
       'Monitor actual spending against department limits before they are exceeded.',
     'budgets2.monthlyBudget': 'Monthly budget',
+    'budgets2.summaryCurrency': 'Summary currency',
+    'budgets2.currencySummaryHint':
+      'Showing {currency} budgets only. All departments retain their original budget currency below.',
     'budgets2.actualSpending': 'Actual spending',
     'budgets2.departmentPlaceholder': 'e.g. Technology',
     'budgets2.monthlyLimitUsd': 'Monthly limit (USD)',
@@ -1191,6 +1194,9 @@ export const translations: Record<Lang, Record<string, string>> = {
 
     'budgets2.copy': 'តាមដានការចំណាយជាក់ស្តែងធៀបនឹងដែនកំណត់នាយកដ្ឋាន មុនពេលលើសកំណត់។',
     'budgets2.monthlyBudget': 'ថវិកាប្រចាំខែ',
+    'budgets2.summaryCurrency': 'រូបិយប័ណ្ណសម្រាប់សរុប',
+    'budgets2.currencySummaryHint':
+      'បង្ហាញតែថវិកាជា {currency}។ ថវិកាតាមនាយកដ្ឋាននៅខាងក្រោមរក្សារូបិយប័ណ្ណដើម។',
     'budgets2.actualSpending': 'ការចំណាយជាក់ស្តែង',
     'budgets2.departmentPlaceholder': 'ឧទាហរណ៍ បច្ចេកវិទ្យា',
     'budgets2.monthlyLimitUsd': 'កំណត់ប្រចាំខែ (ដុល្លារ)',

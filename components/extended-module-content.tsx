@@ -108,7 +108,8 @@ function Budgets() {
   const [notice, setNotice] = useState('');
   const [department, setDepartment] = useState('');
   const [limit, setLimit] = useState('');
-  const [budgetCurrency, setBudgetCurrency] = useState('KHR');
+  const [budgetCurrency, setBudgetCurrency] = useState('USD');
+  const [summaryCurrency, setSummaryCurrency] = useState('USD');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
@@ -151,6 +152,7 @@ function Budgets() {
       if (!response.ok)
         throw new Error(payload.error || t('budgets2.saveFailed'));
       setLines(payload.budgets || []);
+      setSummaryCurrency(budgetCurrency);
       setDepartment('');
       setLimit('');
     } catch (error) {
@@ -163,10 +165,10 @@ function Budgets() {
   };
 
   const totalBudget = lines
-    .filter((line) => line.currency === budgetCurrency)
+    .filter((line) => line.currency === summaryCurrency)
     .reduce((sum, line) => sum + line.monthlyLimit, 0);
   const totalActual = lines
-    .filter((line) => line.currency === budgetCurrency)
+    .filter((line) => line.currency === summaryCurrency)
     .reduce((sum, line) => sum + line.actual, 0);
 
   return (
@@ -176,6 +178,22 @@ function Budgets() {
         title={t('budget.title')}
         copy={t('budgets2.copy')}
       />
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
+        <label className="flex items-center gap-3 text-sm font-medium">
+          {t('budgets2.summaryCurrency')}
+          <select
+            value={summaryCurrency}
+            onChange={(event) => setSummaryCurrency(event.target.value)}
+            className="h-10 rounded-lg border bg-background px-3"
+          >
+            <option value="USD">USD — US Dollar ($)</option>
+            <option value="KHR">KHR — Cambodian Riel (៛)</option>
+          </select>
+        </label>
+        <p className="text-xs text-muted-foreground">
+          {t('budgets2.currencySummaryHint', { currency: summaryCurrency })}
+        </p>
+      </div>
       {notice ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {notice}
@@ -188,27 +206,27 @@ function Budgets() {
               ? '…'
               : new Intl.NumberFormat('en-US', {
                   style: 'currency',
-                  currency: budgetCurrency,
+                  currency: summaryCurrency,
                 }).format(totalBudget),
-            t('budgets2.monthlyBudget'),
+            `${t('budgets2.monthlyBudget')} (${summaryCurrency})`,
           ],
           [
             loading
               ? '…'
               : new Intl.NumberFormat('en-US', {
                   style: 'currency',
-                  currency: budgetCurrency,
+                  currency: summaryCurrency,
                 }).format(totalActual),
-            t('budgets2.actualSpending'),
+            `${t('budgets2.actualSpending')} (${summaryCurrency})`,
           ],
           [
             loading
               ? '…'
               : new Intl.NumberFormat('en-US', {
                   style: 'currency',
-                  currency: budgetCurrency,
+                  currency: summaryCurrency,
                 }).format(Math.max(0, totalBudget - totalActual)),
-            t('budget.remaining'),
+            `${t('budget.remaining')} (${summaryCurrency})`,
           ],
         ]}
       />
@@ -228,20 +246,23 @@ function Budgets() {
             <Input
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
-              inputMode="numeric"
+              inputMode="decimal"
+              type="number"
+              min="0.01"
+              step="0.01"
               placeholder="0"
               className="mt-2"
             />
           </label>
           <label className="text-xs">
-            Currency
+            {t('field.currency')}
             <select
               value={budgetCurrency}
               onChange={(e) => setBudgetCurrency(e.target.value)}
               className="ml-2 rounded border p-2"
             >
-              <option>KHR</option>
-              <option>USD</option>
+              <option value="USD">USD — $</option>
+              <option value="KHR">KHR — ៛</option>
             </select>
           </label>
           <Button
@@ -263,6 +284,9 @@ function Budgets() {
           >
             <div>
               <p className="text-sm font-medium">{line.department}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {line.currency}
+              </p>
               <Progress
                 value={Math.min(100, line.utilization)}
                 className="mt-2 h-1.5"
@@ -282,7 +306,13 @@ function Budgets() {
                 currency: line.currency,
               }).format(line.actual)}
             />
-            <Value label={t('budget.committed')} value={money(0)} />
+            <Value
+              label={t('budget.committed')}
+              value={new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: line.currency,
+              }).format(0)}
+            />
             <Badge
               variant="outline"
               className={
