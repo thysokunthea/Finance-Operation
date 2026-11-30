@@ -1,5 +1,8 @@
 'use client';
 import { workflowLabel } from '@/lib/workflow-labels';
+import { budgetSummary, type BudgetSummaryMode } from '@/lib/budget-summary';
+import { useGdtRate } from '@/hooks/use-gdt-rate';
+import { cambodiaToday } from '@/lib/cambodia-date';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RequestWorkspace } from './workflow-forms';
@@ -109,7 +112,8 @@ function Budgets() {
   const [department, setDepartment] = useState('');
   const [limit, setLimit] = useState('');
   const [budgetCurrency, setBudgetCurrency] = useState('USD');
-  const [summaryCurrency, setSummaryCurrency] = useState('USD');
+  const [summaryCurrency, setSummaryCurrency] =
+    useState<BudgetSummaryMode>('TOTAL_USD');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
@@ -152,7 +156,11 @@ function Budgets() {
       if (!response.ok)
         throw new Error(payload.error || t('budgets2.saveFailed'));
       setLines(payload.budgets || []);
-      setSummaryCurrency(budgetCurrency);
+      setSummaryCurrency((current) =>
+        current === 'TOTAL_USD'
+          ? current
+          : (budgetCurrency as BudgetSummaryMode),
+      );
       setDepartment('');
       setLimit('');
     } catch (error) {
@@ -164,12 +172,28 @@ function Budgets() {
     }
   };
 
-  const totalBudget = lines
-    .filter((line) => line.currency === summaryCurrency)
-    .reduce((sum, line) => sum + line.monthlyLimit, 0);
-  const totalActual = lines
-    .filter((line) => line.currency === summaryCurrency)
-    .reduce((sum, line) => sum + line.actual, 0);
+  const needsConversion =
+    summaryCurrency === 'TOTAL_USD' &&
+    lines.some(
+      (line) =>
+        line.currency === 'KHR' &&
+        (line.monthlyLimit !== 0 || line.actual !== 0),
+    );
+  const officialRate = useGdtRate(needsConversion ? cambodiaToday() : '');
+  const summary = budgetSummary(
+    lines,
+    summaryCurrency,
+    Number(officialRate.quote?.rate),
+  );
+  const formatSummary = (value: number | null) =>
+    loading || (summary.missingRate && officialRate.loading)
+      ? '…'
+      : value === null
+        ? '—'
+        : new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: summary.currency,
+          }).format(value);
 
   return (
     <div className="space-y-5">
@@ -183,17 +207,44 @@ function Budgets() {
           {t('budgets2.summaryCurrency')}
           <select
             value={summaryCurrency}
-            onChange={(event) => setSummaryCurrency(event.target.value)}
+            onChange={(event) =>
+              setSummaryCurrency(event.target.value as BudgetSummaryMode)
+            }
             className="h-10 rounded-lg border bg-background px-3"
           >
+            <option value="TOTAL_USD">{t('budgets2.totalUsd')}</option>
             <option value="USD">USD — US Dollar ($)</option>
             <option value="KHR">KHR — Cambodian Riel (៛)</option>
           </select>
         </label>
         <p className="text-xs text-muted-foreground">
-          {t('budgets2.currencySummaryHint', { currency: summaryCurrency })}
+          {summaryCurrency === 'TOTAL_USD'
+            ? t('budgets2.totalUsdHint')
+            : t('budgets2.currencySummaryHint', { currency: summaryCurrency })}
         </p>
       </div>
+      {needsConversion && officialRate.quote ? (
+        <p className="text-xs text-muted-foreground">
+          1 USD = {Number(officialRate.quote.rate).toLocaleString('en-US')} KHR
+          ·{' '}
+          <a
+            className="underline"
+            href={officialRate.quote.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GDT · {officialRate.quote.date}
+          </a>
+        </p>
+      ) : null}
+      {summary.missingRate && !officialRate.loading ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+        >
+          {t('budgets2.totalUsdUnavailable')}
+        </p>
+      ) : null}
       {notice ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {notice}
@@ -202,31 +253,16 @@ function Budgets() {
       <Metrics
         values={[
           [
-            loading
-              ? '…'
-              : new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: summaryCurrency,
-                }).format(totalBudget),
-            `${t('budgets2.monthlyBudget')} (${summaryCurrency})`,
+            formatSummary(summary.budget),
+            `${t('budgets2.monthlyBudget')} (${summary.currency})`,
           ],
           [
-            loading
-              ? '…'
-              : new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: summaryCurrency,
-                }).format(totalActual),
-            `${t('budgets2.actualSpending')} (${summaryCurrency})`,
+            formatSummary(summary.actual),
+            `${t('budgets2.actualSpending')} (${summary.currency})`,
           ],
           [
-            loading
-              ? '…'
-              : new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: summaryCurrency,
-                }).format(Math.max(0, totalBudget - totalActual)),
-            `${t('budget.remaining')} (${summaryCurrency})`,
+            formatSummary(summary.remaining),
+            `${t('budget.remaining')} (${summary.currency})`,
           ],
         ]}
       />

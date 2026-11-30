@@ -2059,4 +2059,47 @@ test('dashboard recorded revenue includes finance-review income across dates whi
   assert.equal(JSON.stringify(rows), original);
 });
 
+test('budget total in USD combines native currencies and never invents a missing exchange rate', () => {
+  const { budgetSummary } = load('lib/budget-summary.ts');
+  const lines = [
+    { currency: 'USD', monthlyLimit: 250, actual: 50 },
+    { currency: 'KHR', monthlyLimit: 410000, actual: 82000 },
+  ];
+  const original = JSON.stringify(lines);
+  const combined = budgetSummary(lines, 'TOTAL_USD', 4100);
+  assert.equal(combined.currency, 'USD');
+  assert.equal(combined.budget, 350);
+  assert.equal(combined.actual, 70);
+  assert.equal(combined.remaining, 280);
+  assert.equal(combined.missingRate, false);
+  assert.equal(budgetSummary(lines, 'USD', NaN).budget, 250);
+  assert.equal(budgetSummary(lines, 'KHR', NaN).budget, 410000);
+  for (const rate of [NaN, 0, -1]) {
+    const missing = budgetSummary(lines, 'TOTAL_USD', rate);
+    assert.equal(missing.missingRate, true);
+    assert.equal(missing.budget, null);
+    assert.equal(missing.actual, null);
+    assert.equal(missing.remaining, null);
+  }
+  assert.equal(budgetSummary([lines[0]], 'TOTAL_USD', NaN).budget, 250);
+  assert.equal(budgetSummary([], 'TOTAL_USD', NaN).budget, 0);
+  assert.equal(
+    budgetSummary(
+      [{ currency: 'KHR', monthlyLimit: 0, actual: 0 }],
+      'TOTAL_USD',
+      NaN,
+    ).budget,
+    0,
+  );
+  assert.equal(
+    budgetSummary(
+      [{ currency: 'USD', monthlyLimit: 20, actual: 30 }],
+      'TOTAL_USD',
+      NaN,
+    ).remaining,
+    0,
+  );
+  assert.equal(JSON.stringify(lines), original);
+});
+
 after(async () => pg.close());

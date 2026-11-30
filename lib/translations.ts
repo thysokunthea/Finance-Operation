@@ -548,6 +548,11 @@ export const translations: Record<Lang, Record<string, string>> = {
       'Monitor actual spending against department limits before they are exceeded.',
     'budgets2.monthlyBudget': 'Monthly budget',
     'budgets2.summaryCurrency': 'Summary currency',
+    'budgets2.totalUsd': 'Total in USD — all budgets',
+    'budgets2.totalUsdHint':
+      'Combines USD budgets and KHR budgets converted at the displayed GDT rate. Department amounts remain in their original currency.',
+    'budgets2.totalUsdUnavailable':
+      'The GDT rate is unavailable. Combined USD totals will appear when the rate loads; USD-only and KHR-only views are still available.',
     'budgets2.currencySummaryHint':
       'Showing {currency} budgets only. All departments retain their original budget currency below.',
     'budgets2.actualSpending': 'Actual spending',
@@ -1195,6 +1200,11 @@ export const translations: Record<Lang, Record<string, string>> = {
     'budgets2.copy': 'តាមដានការចំណាយជាក់ស្តែងធៀបនឹងដែនកំណត់នាយកដ្ឋាន មុនពេលលើសកំណត់។',
     'budgets2.monthlyBudget': 'ថវិកាប្រចាំខែ',
     'budgets2.summaryCurrency': 'រូបិយប័ណ្ណសម្រាប់សរុប',
+    'budgets2.totalUsd': 'សរុបជា USD — ថវិកាទាំងអស់',
+    'budgets2.totalUsdHint':
+      'បូកថវិកា USD និងថវិកា KHR ដែលបម្លែងតាមអត្រា GDT បង្ហាញ។ ចំនួនតាមនាយកដ្ឋានរក្សារូបិយប័ណ្ណដើម។',
+    'budgets2.totalUsdUnavailable':
+      'មិនអាចទាញអត្រា GDT បាន។ សរុប USD នឹងបង្ហាញពេលអត្រាផ្ទុករួច។ អ្នកអាចមើល USD ឬ KHR ដាច់ដោយឡែកបាន។',
     'budgets2.currencySummaryHint':
       'បង្ហាញតែថវិកាជា {currency}។ ថវិកាតាមនាយកដ្ឋាននៅខាងក្រោមរក្សារូបិយប័ណ្ណដើម។',
     'budgets2.actualSpending': 'ការចំណាយជាក់ស្តែង',
